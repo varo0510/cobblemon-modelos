@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 30
     env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: ¿Hay algo nuevo?
         id: mira
         run: |
@@ -39,14 +39,16 @@ jobs:
         env: { JAR: '${{ steps.mira.outputs.jar }}', SHA: '${{ steps.mira.outputs.sha512 }}', MOD: '${{ steps.mira.outputs.mod }}' }
         run: |
           set -euo pipefail
+          sudo apt-get update -q; sudo apt-get install -yq python3-pil
+          /usr/bin/python3 -c 'import PIL'
           # (sin los .bbmodel, que son cuatro quintas partes y no hacen falta)
           git clone --depth 1 --filter=blob:none --no-checkout https://gitlab.com/cable-mc/cobblemon-assets.git clon
           git -C clon sparse-checkout set --no-cone '/LICENSE' '/blockbench/pokemon/**/*.json' '/blockbench/pokemon/**/*.png' '/addons/**/*.json' '/addons/**/*.png'
           git -C clon checkout -q
           cp clon/LICENSE LICENCIA-MODELOS.txt
           curl -fsSL --retry 3 -o mod.jar "$JAR"; echo "$SHA  mod.jar" | sha512sum -c
-          python3 hazlo.py clon mod.jar indice.json
-          python3 paquete.py clon indice.json "$MOD" salida
+          /usr/bin/python3 hazlo.py clon mod.jar indice.json
+          /usr/bin/python3 paquete.py clon indice.json "$MOD" salida
           echo "version=$(jq -r .version salida/modelos.json)" >> "$GITHUB_OUTPUT"
       - name: Publicar
         if: steps.hace.outputs.version != '' && steps.hace.outputs.version != steps.mira.outputs.version
