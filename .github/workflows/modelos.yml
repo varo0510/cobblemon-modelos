@@ -1,0 +1,60 @@
+# Cada día: si Cobblemon ha cambiado sus modelos (o ha salido otra versión del mod), rehace el paquete y lo publica.
+name: modelos
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+  push: { branches: [main], paths: ['*.py', 'CREDITOS.txt', '.github/workflows/modelos.yml'] }
+permissions: { contents: write, actions: write }
+concurrency: modelos
+jobs:
+  paquete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Hay algo nuevo?
+        id: mira
+        run: |
+          set -euo pipefail
+          # (GitHub apaga lo programado a los 60 días sin cambios en el repositorio: así sigue encendido)
+          gh api -X PUT "repos/$GH_REPO/actions/workflows/modelos.yml/enable"
+          commit=$(git ls-remote https://gitlab.com/cable-mc/cobblemon-assets.git HEAD | cut -f1)
+          curl -fsS --retry 3 -A "$GH_REPO" 'https://api.modrinth.com/v2/project/cobblemon/version?loaders=%5B%22fabric%22%5D' > versiones.json
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          v = max((v for v in json.load(open('versiones.json')) if v['version_type'] == 'release'), key=lambda v: v['date_published'])
+          f = next((f for f in v['files'] if f['primary']), v['files'][0])
+          assert f['url'].startswith('https://cdn.modrinth.com/')
+          print('mod=' + v['version_number']); print('jar=' + f['url']); print('sha512=' + f['hashes']['sha512'])
+          PY
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          gh release download --pattern modelos.json --output antes.json 2>/dev/null || echo '{}' > antes.json
+          cat antes.json
+          echo "antes=$(jq -r '"\(.commit) \(.mod)"' antes.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version antes.json)" >> "$GITHUB_OUTPUT"
+      - name: Hacer el paquete
+        id: hace
+        if: github.event_name != 'schedule' || steps.mira.outputs.antes != format('{0} {1}', steps.mira.outputs.commit, steps.mira.outputs.mod)
+        env: { JAR: '${{ steps.mira.outputs.jar }}', SHA: '${{ steps.mira.outputs.sha512 }}', MOD: '${{ steps.mira.outputs.mod }}' }
+        run: |
+          set -euo pipefail
+          # (sin los .bbmodel, que son cuatro quintas partes y no hacen falta)
+          git clone --depth 1 --filter=blob:none --no-checkout https://gitlab.com/cable-mc/cobblemon-assets.git clon
+          git -C clon sparse-checkout set --no-cone '/LICENSE' '/blockbench/pokemon/**/*.json' '/blockbench/pokemon/**/*.png' '/addons/**/*.json' '/addons/**/*.png'
+          git -C clon checkout -q
+          cp clon/LICENSE LICENCIA-MODELOS.txt
+          curl -fsSL --retry 3 -o mod.jar "$JAR"; echo "$SHA  mod.jar" | sha512sum -c
+          python3 hazlo.py clon mod.jar indice.json
+          python3 paquete.py clon indice.json "$MOD" salida
+          echo "version=$(jq -r .version salida/modelos.json)" >> "$GITHUB_OUTPUT"
+      - name: Publicar
+        if: steps.hace.outputs.version != '' && steps.hace.outputs.version != steps.mira.outputs.version
+        run: |
+          set -euo pipefail
+          v=$(jq -r .version salida/modelos.json)
+          notas=$(jq -r '"\(.modelos) modelos de Cobblemon (\(.commit[:8]), con el mod \(.mod)).\n\nSon de The Cobblemon Team, con licencia CC BY-NC 3.0: https://gitlab.com/cable-mc/cobblemon-assets"' salida/modelos.json)
+          # (sale a la luz cuando ya tiene los dos archivos)
+          gh release create "m-$v" salida/modelos.zip salida/modelos.json --target "$GITHUB_SHA" --title "Modelos del $(jq -r .fecha salida/modelos.json)" --notes "$notas" --latest
+          # los antiguos, fuera: quedan este y el anterior, por si alguien lo está bajando
+          gh release list --limit 100 --json tagName,createdAt,publishedAt -q 'sort_by(.publishedAt)|reverse|.[2:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

@@ -1,0 +1,11 @@
+Los modelos, texturas y animaciones de este paquete son de Cobblemon y de sus artistas (The Cobblemon Team).
+  Obra:     Cobblemon Assets
+  Origen:   https://gitlab.com/cable-mc/cobblemon-assets   (versión {commit})
+  Mod:      https://cobblemon.com
+  Licencia: Creative Commons Reconocimiento-NoComercial 3.0 (CC BY-NC 3.0), https://creativecommons.org/licenses/by-nc/3.0/
+            El texto completo va en LICENCIA.txt. No se pueden usar con fines comerciales.
+
+Los archivos van tal cual, sin cambios. Lo único añadido es indice.json: una lista de nombres que dice qué textura, capas y
+postura lleva cada modelo.
+
+Este paquete no es oficial: ni lo hace ni lo avala el equipo de Cobblemon. Pokémon es una marca de Nintendo, Creatures Inc. y GAME FREAK inc.
