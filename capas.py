@@ -80,9 +80,9 @@ for m in idx['models']:
         for k, l in cs.items():
             fs, fps = del_repo(l['texture'])
             if not fs and str(l.get('translucent')).lower() == 'true' and not l.get('emissive') and velada(m.get('tex')):   # (la burbuja de Araquanid: el repo la trae a medias en la propia textura)
-                m['corte'] = 0.5; capas.append({'t': [m['tex']], **({'s': m['texShiny']} if m.get('texShiny') else {}), 'tr': 1, **({'c': 1} if l.get('translucent_cull') else {})})
+                m['corte'] = 0.5; capas.append({'n': k, 't': [m['tex']], **({'s': m['texShiny']} if m.get('texShiny') else {}), 'tr': 1, **({'c': 1} if l.get('translucent_cull') else {})})
             if not fs: continue
-            c = {'t': fs}; sh = css.get(k); ss = del_repo(sh['texture'])[0] if sh and sh['texture'] != l['texture'] else None
+            c = {'n': k, 't': fs}; sh = css.get(k); ss = del_repo(sh['texture'])[0] if sh and sh['texture'] != l['texture'] else None
             if ss: c['s'] = ss
             if len(fs) > 1: c['fps'] = fps
             for a, b in (('e', 'emissive'), ('tr', 'translucent'), ('c', 'translucent_cull')):
