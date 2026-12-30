@@ -42,8 +42,10 @@ try:
     idx = json.load(open(DESTINO, encoding='utf8'))
     for m in idx['models']:
         if not os.path.exists(R + (m.get('anim') or m['geo'].replace('.geo.json', '.animation.json'))): m['anim'] = ''
-        s = (m.get('tex') or '').replace('.png', '_shiny.png')
-        if s and not m.get('texShiny') and os.path.exists(R + s): m['texShiny'] = [s]
+        s = (m.get('tex') or '').replace('.png', '_shiny.png'); d, n = os.path.split(s)
+        # (a veces con alguna mayúscula de más: `dracozolt_Shiny.png`)
+        s = s and next((f'{d}/{f}' for f in sorted(os.listdir(R + d), key=lambda f: f != n) if f.lower() == n.lower()), '')
+        if s and not m.get('texShiny'): m['texShiny'] = [s]
     open(DESTINO, 'w', encoding='utf8', newline='\n').write(json.dumps(idx, ensure_ascii=False, separators=(',', ':')) + '\n')
 except BaseException:
     if os.path.exists(DESTINO): os.remove(DESTINO)   # (a medias, no)
