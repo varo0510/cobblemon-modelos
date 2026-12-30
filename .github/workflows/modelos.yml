@@ -48,7 +48,10 @@ jobs:
           cp clon/LICENSE LICENCIA-MODELOS.txt
           curl -fsSL --retry 3 -o mod.jar "$JAR"; echo "$SHA  mod.jar" | sha512sum -c
           /usr/bin/python3 hazlo.py clon mod.jar indice.json
-          /usr/bin/python3 paquete.py clon indice.json "$MOD" salida
+          # (con el anterior delante, para apuntar qué ha cambiado: si no se puede bajar, se para, que se perdería la lista)
+          gh release download --pattern modelos.zip --output antes.zip
+          /usr/bin/python3 prueba_novedades.py
+          /usr/bin/python3 paquete.py clon indice.json "$MOD" salida antes.zip
           echo "version=$(jq -r .version salida/modelos.json)" >> "$GITHUB_OUTPUT"
       - name: Publicar
         if: steps.hace.outputs.version != '' && steps.hace.outputs.version != steps.mira.outputs.version

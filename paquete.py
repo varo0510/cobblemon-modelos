@@ -1,6 +1,8 @@
-# Mete en un zip el índice y los archivos de Cobblemon que nombra (y solo esos), y escribe su ficha.
-#   python paquete.py <clon de cobblemon-assets> <indice.json> <versión del mod> <carpeta de salida>
-import datetime, hashlib, json, os, re, sys, zipfile
+# Mete en un zip el índice y los archivos de Cobblemon que nombra (y solo esos), y escribe su ficha. Con el paquete anterior,
+# apunta también qué ha cambiado.
+#   python paquete.py <clon de cobblemon-assets> <indice.json> <versión del mod> <carpeta de salida> [paquete anterior.zip]
+import datetime, hashlib, json, os, re, subprocess, sys, zipfile
+import novedades
 R, INDICE, MOD, SALIDA = sys.argv[1].rstrip('/\\') + '/', sys.argv[2], sys.argv[3], sys.argv[4]
 FORMATO = 1          # si la app dejara de entender los paquetes nuevos, se sube
 MINIMO = 1150        # con menos modelos que estos, algo ha ido mal: no se publica
@@ -26,6 +28,15 @@ for m in idx['models']:   # cada modelo, legible y con algo dentro
 creditos = open(os.path.join(AQUI, 'CREDITOS.txt'), encoding='utf8').read().replace('{commit}', commit)
 dentro = {p: open(R + p, 'rb').read() for p in pide}
 dentro['indice.json'] = json.dumps(idx, ensure_ascii=False, separators=(',', ':')).encode()
+if len(sys.argv) > 5:
+    with zipfile.ZipFile(sys.argv[5]) as f: antes = {n: f.read(n) for n in f.namelist()}
+    # el día es el del cambio en Cobblemon; si es el mismo commit (solo ha cambiado el mod), hoy
+    dia = subprocess.run(['git', '-C', R, 'log', '-1', '--format=%cd', '--date=format-local:%Y-%m-%d'], env={**os.environ, 'TZ': 'UTC'}, capture_output=True, text=True, check=True).stdout.strip()
+    if commit in antes['CREDITOS.txt'].decode(): dia = datetime.date.today().isoformat()
+    # (el primer paquete con novedades parte de las que hay aquí, hechas con el historial de Cobblemon)
+    hechas = antes.get('novedades.json') or open(os.path.join(AQUI, 'novedades.json'), 'rb').read()
+    lista = novedades.junta(json.loads(hechas), dia, novedades.compara(antes, dentro))
+    dentro['novedades.json'] = json.dumps(lista, separators=(',', ':')).encode()
 huella = hashlib.sha256()
 for p in sorted(dentro): huella.update(p.encode() + b'\0' + hashlib.sha256(dentro[p]).digest())
 version = huella.hexdigest()[:16]   # la del contenido: si nada de lo que se usa cambia, es la misma

@@ -12,5 +12,6 @@ comerciales. Van sin cambios. Este repositorio no es oficial ni está avalado po
 ## Cómo se hace
 ```
 python hazlo.py <clon de cobblemon-assets> <jar de Cobblemon> indice.json
-python paquete.py <clon de cobblemon-assets> indice.json <versión del mod> salida
+python paquete.py <clon de cobblemon-assets> indice.json <versión del mod> salida [paquete anterior.zip]
 ```
+Con el paquete anterior, dentro va también `novedades.json`: qué modelos, animaciones y texturas han cambiado cada día, los últimos tres meses.
