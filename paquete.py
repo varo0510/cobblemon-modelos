@@ -33,9 +33,7 @@ if len(sys.argv) > 5:
     # el día es el del cambio en Cobblemon; si es el mismo commit (solo ha cambiado el mod), hoy
     dia = subprocess.run(['git', '-C', R, 'log', '-1', '--format=%cd', '--date=format-local:%Y-%m-%d'], env={**os.environ, 'TZ': 'UTC'}, capture_output=True, text=True, check=True).stdout.strip()
     if commit in antes['CREDITOS.txt'].decode(): dia = datetime.date.today().isoformat()
-    # (el primer paquete con novedades parte de las que hay aquí, hechas con el historial de Cobblemon)
-    hechas = antes.get('novedades.json') or open(os.path.join(AQUI, 'novedades.json'), 'rb').read()
-    lista = novedades.junta(json.loads(hechas), dia, novedades.compara(antes, dentro))
+    lista = novedades.junta(json.loads(antes['novedades.json']), dia, novedades.compara(antes, dentro))
     dentro['novedades.json'] = json.dumps(lista, separators=(',', ':')).encode()
 huella = hashlib.sha256()
 for p in sorted(dentro): huella.update(p.encode() + b'\0' + hashlib.sha256(dentro[p]).digest())
